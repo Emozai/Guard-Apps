@@ -1,0 +1,9 @@
+# Build output and local files
+build/
+.dart_tool/
+dist/
+*.apk
+*.ipa
+.idea/
+*.iml
+.DS_Store
