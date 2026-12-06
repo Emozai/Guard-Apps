@@ -48,6 +48,29 @@ jobs:
           codesign --verify --deep --strict "$app"
           ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Guard-Browser-macOS.zip"
 
+      - name: Launch check (does the app start and respond?)
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/diag"
+          app="build/macos/Build/Products/Release/Guard Browser.app"
+          "$app/Contents/MacOS/Guard Browser" > "$RUNNER_TEMP/diag/stdout.txt" 2>&1 &
+          pid=$!
+          sleep 25
+          if kill -0 "$pid" 2>/dev/null; then echo "Process alive"; else echo "Process exited"; fi
+          sample "$pid" 5 -file "$RUNNER_TEMP/diag/sample.txt" || true
+          screencapture -x "$RUNNER_TEMP/diag/screen.png" || true
+          log show --last 2m --style compact --predicate 'process == "Guard Browser"' > "$RUNNER_TEMP/diag/log.txt" 2>&1 || true
+          kill "$pid" 2>/dev/null || true
+          echo "--- stdout"; cat "$RUNNER_TEMP/diag/stdout.txt"
+          echo "--- main thread"; sed -n '/Thread_.*DispatchQueue_1: com.apple.main-thread/,/^ *[0-9]* Thread_/p' "$RUNNER_TEMP/diag/sample.txt" | head -80
+          echo "--- log tail"; tail -60 "$RUNNER_TEMP/diag/log.txt"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Guard-Browser-diagnostics
+          path: ${{ runner.temp }}/diag
+
       - uses: actions/upload-artifact@v4
         with:
           name: Guard-Browser-macOS
