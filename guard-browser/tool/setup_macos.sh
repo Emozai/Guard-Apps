@@ -31,6 +31,12 @@ config=macos/Runner/Configs/AppInfo.xcconfig
 sed -i '' 's/^PRODUCT_NAME = .*/PRODUCT_NAME = Guard Browser/' "$config"
 sed -i '' 's/^PRODUCT_BUNDLE_IDENTIFIER = .*/PRODUCT_BUNDLE_IDENTIFIER = com.homenetguard.guardBrowser/' "$config"
 
+# Use Flutter's older Skia renderer on macOS. The newer Impeller renderer can
+# freeze at launch on some Intel Mac graphics chips.
+plist=macos/Runner/Info.plist
+/usr/libexec/PlistBuddy -c "Delete :FLTEnableImpeller" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :FLTEnableImpeller bool false" "$plist"
+
 # Mac icon sizes from the iPhone icon.
 source_icon=ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
 icons=macos/Runner/Assets.xcassets/AppIcon.appiconset
