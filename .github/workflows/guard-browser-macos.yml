@@ -60,6 +60,12 @@ jobs:
           sample "$pid" 5 -file "$RUNNER_TEMP/diag/sample.txt" || true
           screencapture -x "$RUNNER_TEMP/diag/screen.png" || true
           log show --last 2m --style compact --predicate 'process == "Guard Browser"' > "$RUNNER_TEMP/diag/log.txt" 2>&1 || true
+          osascript -e 'tell application "System Events" to get {name, size} of windows of process "Guard Browser"' || true
+          sips -s format jpeg -s formatOptions 40 -Z 900 "$RUNNER_TEMP/diag/screen.png" --out "$RUNNER_TEMP/diag/screen.jpg" >/dev/null || true
+          echo "--- screenshot base64"; base64 -i "$RUNNER_TEMP/diag/screen.jpg" | tr -d '\n'; echo
+          echo "--- end screenshot"
+          lipo -archs "$app/Contents/MacOS/Guard Browser" || true
+          plutil -p "$app/Contents/Info.plist" | grep -i minimum || true
           kill "$pid" 2>/dev/null || true
           echo "--- stdout"; cat "$RUNNER_TEMP/diag/stdout.txt"
           echo "--- main thread"; sed -n '/Thread_.*DispatchQueue_1: com.apple.main-thread/,/^ *[0-9]* Thread_/p' "$RUNNER_TEMP/diag/sample.txt" | head -80
