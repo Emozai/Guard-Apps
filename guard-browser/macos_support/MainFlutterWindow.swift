@@ -13,6 +13,7 @@ class MainFlutterWindow: NSWindow {
     self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    ContentBlockerPlugin.pluginRegistry = flutterViewController
     ContentBlockerPlugin.register(
       with: flutterViewController.registrar(forPlugin: "ContentBlockerPlugin"))
 
@@ -24,6 +25,10 @@ class MainFlutterWindow: NSWindow {
 /// list, the same mechanism Safari content blockers use. Same behaviour as the
 /// iPhone version in ios/Runner/AppDelegate.swift.
 class ContentBlockerPlugin: NSObject, FlutterPlugin {
+  /// The macOS web view lookup needs the app's plugin registry (on iPhone it
+  /// takes the registrar), so the window hands it over before registering.
+  static weak var pluginRegistry: FlutterPluginRegistry?
+
   private let registrar: FlutterPluginRegistrar
   private var ruleList: WKContentRuleList?
   private var webViews: [Int64: WKWebView] = [:]
@@ -48,9 +53,9 @@ class ContentBlockerPlugin: NSObject, FlutterPlugin {
     case "setBlocklist":
       compile(domains: args["domains"] as? [String] ?? [], result: result)
     case "attach":
-      guard let id = id,
+      guard let id = id, let registry = ContentBlockerPlugin.pluginRegistry,
         let webView = FWFWebViewFlutterWKWebViewExternalAPI.webView(
-          forIdentifier: id, withPluginRegistrar: registrar)
+          forIdentifier: id, withPluginRegistry: registry)
       else {
         result(false)
         return
