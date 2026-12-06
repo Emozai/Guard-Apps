@@ -143,7 +143,8 @@ class WebViewPageEngine implements PageEngine {
 
   @override
   Future<void> setDesktopMode(bool desktop) => _controller.setUserAgent(desktop
-      ? (defaultTargetPlatform == TargetPlatform.iOS
+      ? (defaultTargetPlatform == TargetPlatform.iOS ||
+              defaultTargetPlatform == TargetPlatform.macOS
           ? _desktopUserAgentIos
           : _desktopUserAgentAndroid)
       : null);

@@ -67,6 +67,23 @@ Store, TestFlight or Xcode:
 With a free Apple ID the app works for 7 days before you need to run it from
 Xcode again.
 
+## Install on Mac
+
+Download `Guard-Browser-macOS.zip` from the latest **Guard Browser for Mac**
+release, unzip it and move **Guard Browser** to Applications. The app isn't
+notarized by Apple, so the first time you open it macOS blocks it: go to
+**System Settings → Privacy & Security** and click **Open Anyway**.
+
+To build it yourself on a Mac with Flutter and Xcode:
+
+```bash
+bash tool/setup_macos.sh          # adds the macOS target and the tracker blocker
+flutter build macos --release     # app in build/macos/Build/Products/Release
+```
+
+The Mac version uses WebKit and blocks trackers with the same content rule
+list as the iPhone version (`macos_support/MainFlutterWindow.swift`).
+
 ## How it works
 
 Pages are shown by the phone's own browser engine: Android System WebView

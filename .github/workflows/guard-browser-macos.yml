@@ -1,0 +1,65 @@
+name: Guard Browser for Mac
+
+on:
+  push:
+    branches: [macos-guard-browser]
+    paths:
+      - 'guard-browser/**'
+      - '.github/workflows/guard-browser-macos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: guard-browser
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show versions
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Add the macOS target
+        run: bash tool/setup_macos.sh
+
+      - name: Build the Mac app
+        run: flutter build macos --release
+
+      - name: Package the app
+        run: |
+          app="build/macos/Build/Products/Release/Guard Browser.app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Guard-Browser-macOS.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Guard-Browser-macOS
+          path: ${{ runner.temp }}/Guard-Browser-macOS.zip
+
+      - name: Publish a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="guard-browser-macos-${{ github.run_number }}"
+          gh release create "$tag" "$RUNNER_TEMP/Guard-Browser-macOS.zip" \
+            --target "${{ github.sha }}" \
+            --title "Guard Browser for Mac (build ${{ github.run_number }})" \
+            --notes "Guard Browser built for macOS from branch macos-guard-browser. Unzip, move Guard Browser to Applications, then open it. The first time, macOS asks you to allow it in System Settings → Privacy & Security → Open Anyway, because the app isn't notarized by Apple." \
+            --prerelease
