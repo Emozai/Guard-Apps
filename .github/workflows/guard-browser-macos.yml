@@ -92,3 +92,27 @@ jobs:
             --title "Guard Browser for Mac (build ${{ github.run_number }})" \
             --notes "Guard Browser built for macOS from branch macos-guard-browser. Unzip, move Guard Browser to Applications, then open it. The first time, macOS asks you to allow it in System Settings → Privacy & Security → Open Anyway, because the app isn't notarized by Apple." \
             --prerelease
+
+  intel-launch-check:
+    needs: build
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Guard-Browser-macOS
+      - name: Launch on an Intel Mac
+        run: |
+          ditto -x -k Guard-Browser-macOS.zip .
+          app="Guard Browser.app"
+          uname -m; sw_vers
+          lipo -archs "$app/Contents/MacOS/Guard Browser"
+          "$app/Contents/MacOS/Guard Browser" > out.txt 2>&1 &
+          pid=$!
+          sleep 25
+          if kill -0 "$pid" 2>/dev/null; then echo "Process alive"; else echo "Process exited"; wait "$pid"; echo "exit code $?"; fi
+          echo "--- stdout"; cat out.txt
+          osascript -e 'tell application "System Events" to get {name, size} of windows of process "Guard Browser"' || true
+          sample "$pid" 3 -file sample.txt >/dev/null 2>&1 && sed -n '/com.apple.main-thread/,/Thread_/p' sample.txt | head -40 || true
+          ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -5
+          f=$(ls -t ~/Library/Logs/DiagnosticReports/Guard* 2>/dev/null | head -1); [ -n "$f" ] && head -120 "$f" || echo "no crash report"
+          kill "$pid" 2>/dev/null || true
